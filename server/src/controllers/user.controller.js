@@ -2,6 +2,7 @@ import asyncHandler from "../utils/asyncHandler.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import { User } from "../models/User.model.js";
+import jwt from "jsonwebtoken";
 
 const generateAccessAndRefreshTokens = async userId => {
   const user = await User.findById(userId);
@@ -24,17 +25,17 @@ const generateAccessAndRefreshTokens = async userId => {
 const registerUser = asyncHandler(async (req, res) => {
   const { username, email, password } = req.body;
 
-  if (!username && username?.trim() == "") {
-    throw new ApiError(400, "username required!");
+  if (typeof username !== "string" || !username.trim()) {
+    throw new ApiError(400, "Username required");
   }
 
-  if (!email && email?.trim() == "") {
-    throw new ApiError(400, "email required!");
-  }
-  if (!password && password?.trim() == "") {
-    throw new ApiError(400, "password required!");
+  if (typeof email !== "string" || !email.trim()) {
+    throw new ApiError(400, "Email required");
   }
 
+  if (typeof password !== "string" || !password.trim()) {
+    throw new ApiError(400, "Password required");
+  }
   const existedUser = await User.findOne({
     $or: [{ username }, { email }],
   });
@@ -67,6 +68,10 @@ const loginUser = asyncHandler(async (req, res) => {
 
   if (!(email || username)) {
     throw new ApiError(400, "Username or email is required");
+  }
+
+  if (typeof password !== "string" || !password.trim()) {
+    throw new ApiError(400, "Password is required");
   }
 
   const user = await User.findOne({
@@ -140,4 +145,52 @@ const getCurrentUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, req.user, "Current user fetched successfully"));
 });
 
-export { registerUser, loginUser, getCurrentUser, logoutUser };
+const refreshAccessToken = asyncHandler(async (req, res) => {
+  const incomingRefreshToken = req.cookies?.refreshToken;
+
+  if (!incomingRefreshToken) {
+    throw new ApiError(401, "Refresh token is missing");
+  }
+
+  let decodedToken;
+
+  try {
+    decodedToken = jwt.verify(
+      incomingRefreshToken,
+      process.env.REFRESH_TOKEN_SECRET
+    );
+  } catch {
+    throw new ApiError(401, "Invalid or expired refresh token");
+  }
+
+  const user = await User.findById(decodedToken._id);
+
+  if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+
+  if (incomingRefreshToken !== user.refreshToken) {
+    throw new ApiError(401, "Refresh token is no longer valid");
+  }
+
+  const accessToken = user.generateAccessToken();
+
+  const options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+  };
+
+  return res
+    .status(200)
+    .cookie("accessToken", accessToken, options)
+    .json(new ApiResponse(200, {}, "Access token refreshed successfully"));
+});
+
+export {
+  registerUser,
+  loginUser,
+  getCurrentUser,
+  logoutUser,
+  refreshAccessToken,
+};

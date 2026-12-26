@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import api from "../api/axios.js";
 
 function Register() {
@@ -10,6 +10,7 @@ function Register() {
     email: "",
     password: "",
   });
+
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -24,17 +25,22 @@ function Register() {
   const handleSubmit = async e => {
     e.preventDefault();
 
-    try {
-      const response = await api.post("/users/register", formData);
+    setErrorMessage("");
+    setSuccessMessage("");
+    setLoading(true);
 
-      console.log(response.data);
+    try {
+      await api.post("/users/register", formData);
+
       setSuccessMessage("Account created successfully");
 
       setTimeout(() => {
         navigate("/");
       }, 1500);
     } catch (error) {
-      console.log(error.response?.data);
+      setErrorMessage(error.response?.data?.message || "Something went wrong");
+
+      setLoading(false);
     }
   };
 
@@ -53,85 +59,97 @@ function Register() {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-zinc-300 mb-2">Username</label>
+            <label htmlFor="username" className="block text-zinc-300 mb-2">
+              Username
+            </label>
 
             <input
+              id="username"
               type="text"
               name="username"
               value={formData.username}
               onChange={handleChange}
+              required
               className="
-              w-full
-              bg-zinc-950
-              text-white
-              border
-              border-zinc-800
-              rounded-xl
-              px-4
-              py-3
-              focus:outline-none
-              focus:border-violet-500
-            "
+                w-full
+                bg-zinc-950
+                text-white
+                border
+                border-zinc-800
+                rounded-xl
+                px-4
+                py-3
+                focus:outline-none
+                focus:border-violet-500
+              "
             />
           </div>
 
           <div className="mb-4">
-            <label className="block text-zinc-300 mb-2">Email</label>
+            <label htmlFor="email" className="block text-zinc-300 mb-2">
+              Email
+            </label>
 
             <input
+              id="email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
+              required
               className="
-              w-full
-              bg-zinc-950
-              text-white
-              border
-              border-zinc-800
-              rounded-xl
-              px-4
-              py-3
-              focus:outline-none
-              focus:border-violet-500
-            "
+                w-full
+                bg-zinc-950
+                text-white
+                border
+                border-zinc-800
+                rounded-xl
+                px-4
+                py-3
+                focus:outline-none
+                focus:border-violet-500
+              "
             />
           </div>
 
           <div className="mb-6">
-            <label className="block text-zinc-300 mb-2">Password</label>
+            <label htmlFor="password" className="block text-zinc-300 mb-2">
+              Password
+            </label>
 
             <input
+              id="password"
               type="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
+              required
               className="
-              w-full
-              bg-zinc-950
-              text-white
-              border
-              border-zinc-800
-              rounded-xl
-              px-4
-              py-3
-              focus:outline-none
-              focus:border-violet-500
-            "
+                w-full
+                bg-zinc-950
+                text-white
+                border
+                border-zinc-800
+                rounded-xl
+                px-4
+                py-3
+                focus:outline-none
+                focus:border-violet-500
+              "
             />
           </div>
 
           {successMessage && (
             <div
               className="
-              bg-green-500/10
-              border
-              border-green-500
-              text-green-400
-              p-3
-              rounded-xl
-              mb-4
-            "
+                bg-green-500/10
+                border
+                border-green-500
+                text-green-400
+                p-3
+                rounded-xl
+                mb-4
+              "
             >
               {successMessage}
             </div>
@@ -140,14 +158,14 @@ function Register() {
           {errorMessage && (
             <div
               className="
-              bg-red-500/10
-              border
-              border-red-500
-              text-red-400
-              p-3
-              rounded-xl
-              mb-4
-            "
+                bg-red-500/10
+                border
+                border-red-500
+                text-red-400
+                p-3
+                rounded-xl
+                mb-4
+              "
             >
               {errorMessage}
             </div>
@@ -155,25 +173,33 @@ function Register() {
 
           <button
             type="submit"
+            disabled={loading}
             className="
-            w-full
-            bg-violet-600
-            hover:bg-violet-700
-            py-3
-            rounded-xl
-            font-medium
-            transition-all
-          "
+              w-full
+              bg-violet-600
+              hover:bg-violet-700
+              py-3
+              rounded-xl
+              font-medium
+              text-white
+              transition-all
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+            "
           >
-            Register
+            {successMessage
+              ? "Registered"
+              : loading
+                ? "Registering..."
+                : "Register"}
           </button>
         </form>
 
         <p className="text-zinc-400 text-center mt-6">
           Already have an account?
-          <a href="/" className="text-violet-500 ml-2 hover:underline">
+          <Link to="/" className="text-violet-500 ml-2 hover:underline">
             Login
-          </a>
+          </Link>
         </p>
       </div>
     </div>

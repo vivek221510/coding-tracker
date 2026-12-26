@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import api from "../api/axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 function Login() {
   const navigate = useNavigate();
@@ -8,21 +8,25 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async e => {
     e.preventDefault();
 
+    setErrorMessage("");
+    setLoading(true);
+
     try {
-      const response = await api.post("/users/login", {
+      await api.post("/users/login", {
         email,
         password,
       });
 
-      console.log(response.data);
-
       navigate("/dashboard");
     } catch (error) {
       setErrorMessage(error.response?.data?.message || "Something went wrong");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -37,40 +41,48 @@ function Login() {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-zinc-300 mb-2">Email</label>
+            <label htmlFor="email" className="block text-zinc-300 mb-2">
+              Email
+            </label>
 
             <input
+              id="email"
               type="email"
               name="email"
               value={email}
               onChange={e => {
                 setEmail(e.target.value);
               }}
+              required
               className="
-              w-full
-              bg-zinc-950
-              border
-              border-zinc-800
-              rounded-xl
-              px-4
-              text-white
-              py-3
-              focus:outline-none
-              focus:border-violet-500
-            "
+                w-full
+                bg-zinc-950
+                border
+                border-zinc-800
+                rounded-xl
+                px-4
+                text-white
+                py-3
+                focus:outline-none
+                focus:border-violet-500
+              "
             />
           </div>
 
           <div className="mb-6">
-            <label className="block text-zinc-300 mb-2">Password</label>
+            <label htmlFor="password" className="block text-zinc-300 mb-2">
+              Password
+            </label>
 
             <input
+              id="password"
               type="password"
               name="password"
               value={password}
               onChange={e => {
                 setPassword(e.target.value);
               }}
+              required
               className="
                 w-full
                 bg-zinc-950
@@ -82,21 +94,21 @@ function Login() {
                 focus:outline-none
                 focus:border-violet-500
                 text-white
-                "
+              "
             />
           </div>
 
           {errorMessage && (
             <div
               className="
-              bg-red-500/10
-              border
-              border-red-500
-              text-red-400
-              p-3
-              rounded-xl
-              mb-4
-            "
+                bg-red-500/10
+                border
+                border-red-500
+                text-red-400
+                p-3
+                rounded-xl
+                mb-4
+              "
             >
               {errorMessage}
             </div>
@@ -104,6 +116,7 @@ function Login() {
 
           <button
             type="submit"
+            disabled={loading}
             className="
               w-full
               bg-violet-600
@@ -111,20 +124,23 @@ function Login() {
               py-3
               rounded-xl
               font-medium
+              text-white
               transition-all
+              disabled:opacity-50
+              disabled:cursor-not-allowed
             "
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
           </button>
 
           <p className="text-zinc-400 text-center mt-6">
-            Do not have account?
-            <a
-              href="/register"
+            Don't have an account?
+            <Link
+              to="/register"
               className="text-violet-500 ml-2 hover:underline"
             >
               Register
-            </a>
+            </Link>
           </p>
         </form>
       </div>

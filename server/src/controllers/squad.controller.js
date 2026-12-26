@@ -5,6 +5,7 @@ import ApiResponse from "../utils/ApiResponse.js";
 import { Squad } from "../models/Squad.model.js";
 import { SquadRequest } from "../models/SquadRequest.model.js";
 import { PlatformStats } from "../models/PlatformStats.model.js";
+import mongoose from "mongoose";
 
 const createSquad = asyncHandler(async (req, res) => {
   const { name, isPrivate } = req.body;
@@ -138,47 +139,61 @@ const getPendingRequests = asyncHandler(async (req, res) => {
 const acceptRequest = asyncHandler(async (req, res) => {
   const { requestId } = req.params;
 
-  const request = await SquadRequest.findById(requestId);
+  const session = await mongoose.startSession();
 
-  if (!request) {
-    throw new ApiError(404, "Request not Found");
+  try {
+    await session.withTransaction(async () => {
+      const request = await SquadRequest.findById(requestId).session(session);
+
+      if (!request) {
+        throw new ApiError(404, "Request not found");
+      }
+
+      const squad = await Squad.findById(request.squad).session(session);
+
+      if (!squad) {
+        throw new ApiError(404, "Squad not found");
+      }
+
+      const isAdmin =
+        squad.createdBy.toString() === req.user._id.toString() ||
+        squad.admins.some(
+          admin => admin.toString() === req.user._id.toString()
+        );
+
+      if (!isAdmin) {
+        throw new ApiError(403, "Not authorized");
+      }
+
+      if (request.status !== "pending") {
+        throw new ApiError(409, "Request already processed");
+      }
+
+      const alreadyMember = squad.members.some(
+        member => member.user.toString() === request.user.toString()
+      );
+
+      if (alreadyMember) {
+        throw new ApiError(400, "User already a member");
+      }
+
+      squad.members.push({
+        user: request.user,
+      });
+
+      await squad.save({ session });
+
+      request.status = "accepted";
+
+      await request.save({ session });
+    });
+
+    return res
+      .status(200)
+      .json(new ApiResponse(200, {}, "Request accepted successfully"));
+  } finally {
+    await session.endSession();
   }
-
-  const squad = await Squad.findById(request.squad);
-
-  if (!squad) {
-    throw new ApiError(404, "Squad not found");
-  }
-
-  const isAdmin =
-    squad.createdBy.toString() === req.user._id.toString() ||
-    squad.admins.some(admin => admin.toString() === req.user._id.toString());
-
-  if (!isAdmin) {
-    throw new ApiError(403, "Not authorized");
-  }
-
-  const alreadyMember = squad.members.some(
-    member => member.user.toString() === request.user.toString()
-  );
-
-  if (alreadyMember) {
-    throw new ApiError(400, "User already a member");
-  }
-
-  squad.members.push({
-    user: request.user,
-  });
-
-  await squad.save();
-
-  request.status = "accepted";
-
-  await request.save();
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, {}, "Request accepted successfully"));
 });
 
 const rejectRequest = asyncHandler(async (req, res) => {
@@ -197,11 +212,15 @@ const rejectRequest = asyncHandler(async (req, res) => {
   }
 
   const isAdmin =
-    squad.createdBy.toString() === req.user._id ||
+    squad.createdBy.toString() === req.user._id.toString() ||
     squad.admins.some(admin => admin.toString() === req.user._id.toString());
 
   if (!isAdmin) {
     throw new ApiError(403, "Not authorized");
+  }
+
+  if (request.status !== "pending") {
+    throw new ApiError(409, "Request already processed");
   }
 
   request.status = "rejected";
@@ -301,7 +320,7 @@ const leaveSquad = asyncHandler(async (req, res) => {
 
   const squad = await Squad.findById(squadId);
 
-  if (!squadId) {
+  if (!squad) {
     throw new ApiError(404, "Squad not found");
   }
 
@@ -323,7 +342,7 @@ const leaveSquad = asyncHandler(async (req, res) => {
     member => member.user.toString() !== userId
   );
 
-  squad.admins = squad.admins.filter(admin => admin.user.toString() !== userId);
+  squad.admins = squad.admins.filter(admin => admin.toString() !== userId);
 
   await squad.save();
 
@@ -383,7 +402,7 @@ const demoteAdmin = asyncHandler(async (req, res) => {
     throw new ApiError(403, "Only creator can demote admins");
   }
 
-  if (squad.createdBy.toString() === adminId) {
+  if (squad.createdBy.toString() === memberId) {
     throw new ApiError(400, "Creator cannot be demoted");
   }
 
@@ -401,13 +420,13 @@ const demoteAdmin = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Admin not found");
   }
 
-  squad.admins = squad.admins.filter(admin => admin.toString() !== adminId);
+  squad.admins = squad.admins.filter(admin => admin.toString() !== memberId);
 
   await squad.save();
 
   return res
     .status(200)
-    .json(new ApiResponse(200, {}, "Admin promoted successfully"));
+    .json(new ApiResponse(200, {}, "Admin demoted successfully"));
 });
 
 const getSquadLeaderboard = asyncHandler(async (req, res) => {
@@ -420,6 +439,14 @@ const getSquadLeaderboard = asyncHandler(async (req, res) => {
 
   if (!squad) {
     throw new ApiError(404, "Squad not found");
+  }
+
+  const isMember = squad.members.some(
+    member => member.user?._id.toString() === req.user._id.toString()
+  );
+
+  if (!isMember) {
+    throw new ApiError(403, "You are not a member of this squad");
   }
 
   const memberIds = squad.members.map(member => member.user._id);

@@ -25,7 +25,7 @@ const linkProfile = asyncHandler(async (req, res) => {
       codechefHandle,
     },
     {
-      returnDocument: true,
+      returnDocument: "after",
       upsert: true,
     }
   );

@@ -8,23 +8,33 @@ function JoinSquad() {
   const navigate = useNavigate();
 
   const [joinCode, setJoinCode] = useState("");
-
   const [loading, setLoading] = useState(false);
-
   const [errorMessage, setErrorMessage] = useState("");
-
   const [successMessage, setSuccessMessage] = useState("");
+
+  const handleChange = e => {
+    setJoinCode(e.target.value.toUpperCase());
+    setErrorMessage("");
+  };
 
   const handleSubmit = async e => {
     e.preventDefault();
 
-    setLoading(true);
+    if (loading) return;
+
     setErrorMessage("");
     setSuccessMessage("");
 
+    if (!joinCode.trim()) {
+      setErrorMessage("Invite code is required.");
+      return;
+    }
+
+    setLoading(true);
+
     try {
       const response = await api.post("/squads/join-request", {
-        joinCode,
+        joinCode: joinCode.trim(),
       });
 
       setSuccessMessage(response.data.message);
@@ -34,16 +44,28 @@ function JoinSquad() {
       }, 1200);
     } catch (error) {
       setErrorMessage(error.response?.data?.message || "Unable to join squad.");
-    } finally {
+
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 px-1 py-1">
+    <div
+      className="
+        min-h-screen
+        flex
+        flex-col
+        bg-zinc-950
+        text-zinc-100
+        px-1
+        py-1
+      "
+    >
       <Navbar />
 
-      <div className="flex-1">
+      <main className="flex-1">
+        {/* Hero Section */}
+
         <section className="px-8 py-10 border-b border-zinc-900">
           <p className="text-blue-400 uppercase tracking-[0.25em] text-sm">
             Community
@@ -56,15 +78,37 @@ function JoinSquad() {
           </p>
         </section>
 
+        {/* Join Squad Form */}
+
         <div className="max-w-xl mx-auto p-8">
           {successMessage && (
-            <div className="mb-6 rounded-xl border border-green-500 bg-green-500/10 p-4 text-green-400">
+            <div
+              className="
+                mb-6
+                rounded-xl
+                border
+                border-green-500
+                bg-green-500/10
+                p-4
+                text-green-400
+              "
+            >
               {successMessage}
             </div>
           )}
 
           {errorMessage && (
-            <div className="mb-6 rounded-xl border border-red-500 bg-red-500/10 p-4 text-red-400">
+            <div
+              className="
+                mb-6
+                rounded-xl
+                border
+                border-red-500
+                bg-red-500/10
+                p-4
+                text-red-400
+              "
+            >
               {errorMessage}
             </div>
           )}
@@ -79,13 +123,21 @@ function JoinSquad() {
               p-8
             "
           >
-            <label className="block mb-2 text-zinc-300">Invite Code</label>
+            {/* Invite Code */}
+
+            <label htmlFor="joinCode" className="block mb-2 text-zinc-300">
+              Invite Code
+            </label>
 
             <input
               type="text"
+              id="joinCode"
+              name="joinCode"
               value={joinCode}
-              onChange={e => setJoinCode(e.target.value.toUpperCase())}
+              onChange={handleChange}
               placeholder="AB12CD34"
+              required
+              disabled={loading}
               className="
                 w-full
                 bg-zinc-950
@@ -98,8 +150,12 @@ function JoinSquad() {
                 uppercase
                 focus:outline-none
                 focus:border-blue-500
+                disabled:opacity-70
+                disabled:cursor-not-allowed
               "
             />
+
+            {/* Submit Button */}
 
             <button
               type="submit"
@@ -113,13 +169,20 @@ function JoinSquad() {
                 rounded-xl
                 font-semibold
                 transition-all
+                disabled:opacity-70
+                disabled:cursor-not-allowed
               "
             >
-              {loading ? "Joining..." : "Join Squad"}
+              {successMessage
+                ? "Completed"
+                : loading
+                  ? "Joining..."
+                  : "Join Squad"}
             </button>
           </form>
         </div>
-      </div>
+      </main>
+
       <Footer />
     </div>
   );

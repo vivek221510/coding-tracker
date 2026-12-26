@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "../pages/Login";
 import Register from "../pages/Register";
@@ -14,8 +14,14 @@ import JoinSquad from "../pages/JoinSquad";
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Public Routes */}
+
       <Route path="/" element={<Login />} />
+
       <Route path="/register" element={<Register />} />
+
+      {/* Protected Routes */}
+
       <Route
         path="/dashboard"
         element={
@@ -24,6 +30,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/profile-link"
         element={
@@ -32,6 +39,9 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/* Squad Routes */}
+
       <Route
         path="/squads"
         element={
@@ -40,6 +50,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/squads/create"
         element={
@@ -57,6 +68,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/squads/:squadId"
         element={
@@ -65,6 +77,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/squads/:squadId/leaderboard"
         element={
@@ -73,6 +86,10 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/* Fallback Route */}
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

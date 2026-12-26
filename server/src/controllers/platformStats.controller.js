@@ -52,12 +52,13 @@ const syncCodeforcesStats = asyncHandler(async (req, res) => {
         user: req.user._id,
       },
       {
-        user: req.user._id,
-        codeforcesRating: userData.rating || 0,
-        codeforcesMaxRating: userData.maxRating || 0,
-        codeforcesSolved: solvedProblems.size || 0,
-        codeforcesTotalContests: totalContests,
-        lastSyncedAt: new Date(),
+        $set: {
+          codeforcesRating: userData.rating || 0,
+          codeforcesMaxRating: userData.maxRating || 0,
+          codeforcesSolved: solvedProblems.size || 0,
+          codeforcesTotalContests: totalContests,
+          lastSyncedAt: new Date(),
+        },
       },
       {
         upsert: true,
@@ -182,23 +183,16 @@ const syncLeetcodeStats = asyncHandler(async (req, res) => {
       user: req.user._id,
     },
     {
-      user: req.user._id,
-
-      leetcodeSolved: totalSolved,
-
-      leetcodeEasySolved: easySolved,
-
-      leetcodeMediumSolved: mediumSolved,
-
-      leetcodeHardSolved: hardSolved,
-
-      leetcodeContestRating: contestRating,
-
-      leetcodeMaxRating: maxRating,
-
-      leetcodeTotalContests: totalContests,
-
-      lastSyncedAt: new Date(),
+      $set: {
+        leetcodeSolved: totalSolved,
+        leetcodeEasySolved: easySolved,
+        leetcodeMediumSolved: mediumSolved,
+        leetcodeHardSolved: hardSolved,
+        leetcodeContestRating: contestRating,
+        leetcodeMaxRating: maxRating,
+        leetcodeTotalContests: totalContests,
+        lastSyncedAt: new Date(),
+      },
     },
     {
       upsert: true,
