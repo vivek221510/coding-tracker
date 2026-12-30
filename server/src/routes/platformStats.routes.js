@@ -10,11 +10,26 @@ import { getMyStats } from "../controllers/platformStats.controller.js";
 
 const router = Router();
 
-router.post("/sync/codeforces", verifyJWT, syncCodeforcesStats);
+router.post(
+  "/sync/codeforces",
+  verifyJWT,
+  rateLimiter("codeforces"),
+  syncCodeforcesStats
+);
 
-router.post("/sync/leetcode", verifyJWT, syncLeetcodeStats);
+router.post(
+  "/sync/leetcode",
+  verifyJWT,
+  rateLimiter("leetcode"),
+  syncLeetcodeStats
+);
 
-router.post("/sync/codechef", verifyJWT, syncCodechefStats);
+router.post(
+  "/sync/codechef",
+  verifyJWT,
+  rateLimiter("codechef"),
+  syncCodechefStats
+);
 
 router.get("/me", verifyJWT, getMyStats);
 
