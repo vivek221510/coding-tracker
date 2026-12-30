@@ -1,13 +1,11 @@
-import axios from "axios";
 import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 
 import { PlatformProfile } from "../models/PlatformProfile.model.js";
 import { PlatformStats } from "../models/PlatformStats.model.js";
-import * as cheerio from "cheerio";
 
-const syncCodeforcesStats = asyncHandler(async (req, res) => {
+const syncCodeforcesStats = async (req, res, http) => {
   try {
     const profile = await PlatformProfile.findOne({
       user: req.user._id,
@@ -17,7 +15,7 @@ const syncCodeforcesStats = asyncHandler(async (req, res) => {
       throw new ApiError(400, "Codeforces handle not linked");
     }
 
-    const response = await axios.get(
+    const response = await http.get(
       `https://codeforces.com/api/user.info?handles=${profile.codeforcesHandle}`
     );
 
@@ -27,7 +25,7 @@ const syncCodeforcesStats = asyncHandler(async (req, res) => {
 
     const userData = response.data.result[0];
 
-    const submissionsResponse = await axios.get(
+    const submissionsResponse = await http.get(
       `https://codeforces.com/api/user.status?handle=${profile.codeforcesHandle}`
     );
 
@@ -41,7 +39,7 @@ const syncCodeforcesStats = asyncHandler(async (req, res) => {
       }
     });
 
-    const ratingResponse = await axios.get(
+    const ratingResponse = await http.get(
       `https://codeforces.com/api/user.rating?handle=${profile.codeforcesHandle}`
     );
 
@@ -75,9 +73,9 @@ const syncCodeforcesStats = asyncHandler(async (req, res) => {
     console.error(error.response?.data || error);
     throw error;
   }
-});
+};
 
-const syncLeetcodeStats = asyncHandler(async (req, res) => {
+const syncLeetcodeStats = async (req, res, http) => {
   const profile = await PlatformProfile.findOne({
     user: req.user._id,
   });
@@ -87,7 +85,7 @@ const syncLeetcodeStats = asyncHandler(async (req, res) => {
   }
 
   // Solved stats
-  const solvedResponse = await axios.post(
+  const solvedResponse = await http.post(
     "https://leetcode.com/graphql",
     {
       query: `
@@ -138,7 +136,7 @@ const syncLeetcodeStats = asyncHandler(async (req, res) => {
     submissions.find(item => item.difficulty === "Hard")?.count || 0;
 
   // Contest stats
-  const contestResponse = await axios.post(
+  const contestResponse = await http.post(
     "https://leetcode.com/graphql",
     {
       query: `
@@ -203,9 +201,9 @@ const syncLeetcodeStats = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, stats, "LeetCode stats synced successfully"));
-});
+};
 
-const syncCodechefStats = asyncHandler(async (req, res) => {
+const syncCodechefStats = async (req, res, http) => {
   const profile = await PlatformProfile.findOne({
     user: req.user._id,
   });
@@ -214,7 +212,7 @@ const syncCodechefStats = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Codechef handle not linked");
   }
 
-  const response = await axios.get(
+  const response = await http.get(
     `https://cp-rating-api.vercel.app/codechef/${profile.codechefHandle}`
   );
 
@@ -242,7 +240,7 @@ const syncCodechefStats = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, stats, "Codechef stats synced successfully"));
-});
+};
 
 const getMyStats = asyncHandler(async (req, res) => {
   const stats = await PlatformStats.findOne({

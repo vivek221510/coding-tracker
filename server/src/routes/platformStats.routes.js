@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import rateLimiter from "../middlewares/rateLimiter.middleware.js";
 
 import {
   syncCodechefStats,
@@ -13,24 +14,20 @@ const router = Router();
 router.post(
   "/sync/codeforces",
   verifyJWT,
-  rateLimiter("codeforces"),
-  syncCodeforcesStats
+  rateLimiter("codeforces", syncCodeforcesStats)
 );
 
 router.post(
   "/sync/leetcode",
   verifyJWT,
-  rateLimiter("leetcode"),
-  syncLeetcodeStats
+  rateLimiter("leetcode", syncLeetcodeStats)
 );
 
 router.post(
   "/sync/codechef",
   verifyJWT,
-  rateLimiter("codechef"),
-  syncCodechefStats
+  rateLimiter("codechef", syncCodechefStats)
 );
-
 router.get("/me", verifyJWT, getMyStats);
 
 export default router;
