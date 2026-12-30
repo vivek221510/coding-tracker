@@ -1,4 +1,4 @@
-import mongoose, { Mongoose, Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -12,6 +12,7 @@ const userSchema = new Schema(
       trim: true,
       index: true,
     },
+
     email: {
       type: String,
       required: true,
@@ -19,10 +20,17 @@ const userSchema = new Schema(
       lowercase: true,
       trim: true,
     },
+
+    // Email verification
+    emailVerifiedAt: {
+      type: Date,
+    },
+
     password: {
       type: String,
       required: true,
     },
+
     refreshToken: {
       type: String,
     },
@@ -32,7 +40,8 @@ const userSchema = new Schema(
   }
 );
 
-userSchema.pre("save", async function (next) {
+// Hash password before saving
+userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
     return;
   }
@@ -40,10 +49,12 @@ userSchema.pre("save", async function (next) {
   this.password = await bcrypt.hash(this.password, 10);
 });
 
+// Compare password
 userSchema.methods.isPasswordCorrect = async function (password) {
   return await bcrypt.compare(password, this.password);
 };
 
+// Generate access token
 userSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     {
@@ -58,6 +69,7 @@ userSchema.methods.generateAccessToken = function () {
   );
 };
 
+// Generate refresh token
 userSchema.methods.generateRefreshToken = function () {
   return jwt.sign(
     {

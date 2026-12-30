@@ -63,8 +63,12 @@ function Login() {
                 px-4
                 text-white
                 py-3
-                focus:outline-none
-                focus:border-violet-500
+               caret-white
+                cursor-text
+                focus:border-violet-400
+                focus:outline-2
+                focus:outline-violet-400
+                focus:outline-offset-2
               "
             />
           </div>
@@ -91,8 +95,12 @@ function Login() {
                 rounded-xl
                 px-4
                 py-3
-                focus:outline-none
-                focus:border-violet-500
+               caret-white
+                cursor-text
+                focus:border-violet-400
+                focus:outline-2
+                focus:outline-violet-400
+                focus:outline-offset-2
                 text-white
               "
             />

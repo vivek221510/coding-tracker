@@ -1,22 +1,32 @@
 import { Router } from "express";
+
 import {
   getCurrentUser,
   loginUser,
   logoutUser,
   registerUser,
+  requestRegistrationCode,
   refreshAccessToken,
 } from "../controllers/user.controller.js";
+
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.route("/register").post(registerUser);
-router.route("/login").post(loginUser);
+// Public routes
 
-router.route("/refresh-token").post(refreshAccessToken);
+router.post("/register/code", requestRegistrationCode);
 
-//secured routes
-router.route("/current-user").get(verifyJWT, getCurrentUser);
-router.route("/logout").post(verifyJWT, logoutUser);
+router.post("/register", registerUser);
+
+router.post("/login", loginUser);
+
+router.post("/refresh-token", refreshAccessToken);
+
+// Protected routes
+
+router.get("/current-user", verifyJWT, getCurrentUser);
+
+router.post("/logout", verifyJWT, logoutUser);
 
 export default router;

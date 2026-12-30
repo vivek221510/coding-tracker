@@ -4,10 +4,18 @@ import ApiResponse from "../utils/ApiResponse.js";
 import { User } from "../models/User.model.js";
 import jwt from "jsonwebtoken";
 
+import {
+  normalizeEmail,
+  requestRegistrationOtp,
+  verifyRegistrationOtp,
+} from "../services/otp.service.js";
+
+// Generate access and refresh tokens
 const generateAccessAndRefreshTokens = async userId => {
   const user = await User.findById(userId);
 
   const accessToken = user.generateAccessToken();
+
   const refreshToken = user.generateRefreshToken();
 
   user.refreshToken = refreshToken;
@@ -22,47 +30,74 @@ const generateAccessAndRefreshTokens = async userId => {
   };
 };
 
+// Request registration OTP
+const requestRegistrationCode = asyncHandler(async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+
+  const existingUser = await User.exists({ email });
+
+  if (!existingUser) {
+    await requestRegistrationOtp(email);
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        {},
+        "If this email is new, check your inbox. Already registered? Log in."
+      )
+    );
+});
+
+// Register user after OTP verification
 const registerUser = asyncHandler(async (req, res) => {
-  const { username, email, password } = req.body;
+  const { username, email, password, code } = req.body || {};
 
   if (typeof username !== "string" || !username.trim()) {
     throw new ApiError(400, "Username required");
   }
 
-  if (typeof email !== "string" || !email.trim()) {
-    throw new ApiError(400, "Email required");
-  }
-
   if (typeof password !== "string" || !password.trim()) {
     throw new ApiError(400, "Password required");
   }
-  const existedUser = await User.findOne({
-    $or: [{ username }, { email }],
-  });
 
-  if (existedUser) {
-    throw new ApiError(409, "User with email or username already exists");
+  // Verify OTP before creating account
+  const verifiedEmail = await verifyRegistrationOtp(email, code);
+
+  let user;
+
+  try {
+    user = await User.create({
+      username: username.trim(),
+      email: verifiedEmail,
+      password,
+      emailVerifiedAt: new Date(),
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new ApiError(
+        409,
+        "Email or username already in use. Log in or change your details and request a new code."
+      );
+    }
+
+    throw error;
   }
-
-  const user = await User.create({
-    username,
-    email,
-    password,
-  });
 
   const createdUser = await User.findById(user._id).select(
     "-password -refreshToken"
   );
 
-  if (!createdUser) {
-    throw new ApiError(500, "Something went wrong while registering user");
-  }
-
   return res
     .status(201)
-    .json(new ApiResponse(201, createdUser, "User registered successfully"));
+    .json(
+      new ApiResponse(201, createdUser, "Email verified. Account created.")
+    );
 });
 
+// Login user
 const loginUser = asyncHandler(async (req, res) => {
   const { email, username, password } = req.body;
 
@@ -114,11 +149,12 @@ const loginUser = asyncHandler(async (req, res) => {
           accessToken,
           refreshToken,
         },
-        "User logged in succesfully"
+        "User logged in successfully"
       )
     );
 });
 
+// Logout user
 const logoutUser = asyncHandler(async (req, res) => {
   const options = {
     httpOnly: true,
@@ -139,12 +175,14 @@ const logoutUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "Logged out successfully"));
 });
 
+// Get current user
 const getCurrentUser = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, req.user, "Current user fetched successfully"));
 });
 
+// Refresh access token
 const refreshAccessToken = asyncHandler(async (req, res) => {
   const incomingRefreshToken = req.cookies?.refreshToken;
 
@@ -188,6 +226,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 });
 
 export {
+  requestRegistrationCode,
   registerUser,
   loginUser,
   getCurrentUser,
